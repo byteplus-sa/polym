@@ -9,26 +9,39 @@ that lets many people (and many agents) ship skills into a shared, governed cata
 
 ## Quickstart (new SA member)
 
-> **Access first:** Ask the repo owner to add you as a GitHub collaborator before running any install command.
+> **Access:** The repo is public — the recommended install below (a plain `git clone` over HTTPS) works with no token, SSH key, or collaborator access. You only need GitHub collaborator access to contribute (push changes / `polym publish`).
 
-Pick whichever option matches your setup:
+### Recommended — plain HTTPS clone (no credentials needed)
 
-### Option A — gh CLI (recommended)
+```bash
+git clone https://github.com/byteplus-sa/polym.git ~/.local/share/polym \
+  && ~/.local/share/polym/install.sh --profile sa-mvp
+```
+
+`~/.local/share/polym` is the installer's default location. Keep the clone: the
+`polym` CLI is a symlink into it, and skills are installed and updated from it.
+`--profile sa-mvp` installs the SA daily minimum set; without it the installer
+installs every skill that is not experimental or deprecated.
+
+Options A–C are optional alternatives — use one only if you already have that
+GitHub credential set up. They run the installer without `--profile`.
+
+### Option A — gh CLI
 
 ```bash
 # One-time setup (if you don't have gh yet)
 brew install gh && gh auth login
 
 # Install
-gh repo clone byteplus-sa/polym /tmp/polym \
-  && /tmp/polym/install.sh
+gh repo clone byteplus-sa/polym ~/.local/share/polym \
+  && ~/.local/share/polym/install.sh
 ```
 
 ### Option B — SSH (if you have an SSH key on GitHub)
 
 ```bash
-git clone git@github.com:byteplus-sa/polym.git /tmp/polym \
-  && /tmp/polym/install.sh
+git clone git@github.com:byteplus-sa/polym.git ~/.local/share/polym \
+  && ~/.local/share/polym/install.sh
 ```
 
 ### Option C — GitHub Personal Access Token (no special CLI needed)
@@ -221,5 +234,8 @@ Full step-by-step (with manifest field walkthrough) lives in `CONTRIBUTING.md`.
 
 ## Status
 
-Bootstrapped. Not yet wired to CI. CLI is design-only (see `cli/README.md`).
-First profile target: `sa-mvp` covering meeting summary, IM digest, dashboard watch, polym-sa-wiki.
+The `polym` CLI is implemented as a bash script (`cli/polym`; see `cli/README.md`).
+CI is wired up (see `.github/workflows/`): pull requests that touch skills, profiles,
+`core/` or the schemas run `tools/lint.sh`; merges to `main` that touch skills or
+profiles rebuild `registry.yaml`; an advisory review comment is posted on pull requests.
+Profiles: `sa-mvp` (the SA daily minimum set) and `eval` (model evaluation and benchmarking).

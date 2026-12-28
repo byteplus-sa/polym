@@ -1,6 +1,6 @@
 ---
 name: polym-help
-version: 0.2.2
+version: 0.2.3
 description: "Onboarding guide for Polym — what it does, how to install it, common use cases, and how to contribute new skills. Trigger when a user seems lost, asks what this is, or asks how to get started."
 metadata:
   requires:
@@ -75,25 +75,34 @@ Make sure you have these installed:
 | Requirement | Check | Install |
 |---|---|---|
 | Claude Code | `claude --version` | [claude.ai/code](https://claude.ai/code) |
-| `gh` (GitHub CLI) | `gh --version` | `brew install gh` |
-| `lark-cli` | `lark-cli --version` | Ask your team for the installer |
+| `git` | `git --version` | `xcode-select --install` (macOS) |
+| `gh` (GitHub CLI) — optional | `gh --version` | `brew install gh` (only for install Option A and `gh pr create`) |
+| `lark-cli` | `lark-cli --version` | `npm install -g @larksuite/cli` |
 | Python 3 | `python3 --version` | Pre-installed on macOS |
 
 ### Step 2: Install the skill pack
 
-Pick the option that matches your setup. All three do the same thing.
+**Recommended — plain HTTPS clone (no credentials needed)**
+```bash
+git clone https://github.com/byteplus-sa/polym.git ~/.local/share/polym \
+  && ~/.local/share/polym/install.sh --profile sa-mvp
+```
 
-**Option A — gh CLI (recommended)**
+`~/.local/share/polym` is the installer's default location. `--profile sa-mvp` installs the SA MVP bundle (see Step 3); without it the installer installs every skill that is not experimental or deprecated.
+
+Options A–C are optional alternatives — use one only if you already have that GitHub credential set up. They run the installer without `--profile`.
+
+**Option A — gh CLI**
 ```bash
 brew install gh && gh auth login   # one-time setup if you don't have gh
-gh repo clone byteplus-sa/polym /tmp/polym \
-  && /tmp/polym/install.sh
+gh repo clone byteplus-sa/polym ~/.local/share/polym \
+  && ~/.local/share/polym/install.sh
 ```
 
 **Option B — SSH** (if you have an SSH key on GitHub)
 ```bash
-git clone git@github.com:byteplus-sa/polym.git /tmp/polym \
-  && /tmp/polym/install.sh
+git clone git@github.com:byteplus-sa/polym.git ~/.local/share/polym \
+  && ~/.local/share/polym/install.sh
 ```
 
 **Option C — GitHub Personal Access Token** (no special CLI needed)
@@ -105,42 +114,48 @@ GITHUB_TOKEN=ghp_xxxx bash <(curl -fsSL \
   https://raw.githubusercontent.com/byteplus-sa/polym/main/install.sh)
 ```
 
-> **Note:** Ask the repo owner to add you as a GitHub collaborator before installing.
+> **Note:** The repo is public — cloning and installing need no token, SSH key, or collaborator access. You only need GitHub access to push changes or run `polym publish`.
 
 The installer will:
-1. Clone the repo to `~/.local/share/polym`
+1. Use the clone it is run from (with Option C there is no local clone, so it clones the repo to `~/.local/share/polym` itself)
 2. Link `polym` CLI to `~/.local/bin/`
-3. Install all skills to `~/.claude/skills/`
+3. Install skills to `~/.claude/skills/` — the `sa-mvp` profile with `--profile sa-mvp`, otherwise every skill that is not experimental or deprecated
+
+Keep `~/.local/share/polym` in place: the CLI is a symlink into it, and `polym update` pulls into it.
 
 If `~/.local/bin` is not in your PATH:
 ```bash
 echo 'export PATH="$HOME/.local/bin:$PATH"' >> ~/.zshrc && source ~/.zshrc
 ```
 
-### Step 3: Install only the SA MVP bundle (recommended for new users)
+### Step 3: The SA MVP bundle (recommended for new users)
+
+`--profile sa-mvp` in Step 2 already installs this bundle. To install it later, or again:
 
 ```bash
 polym install profile:sa-mvp
 ```
 
-This installs the core skills: `polym-sa-wiki`, `polym-meeting-recorder`, `polym-meeting-summary`, `polym-im-digest`, `polym-dashboard-watch`, `polym-local-wiki-init`, `polym-customer-brief`, and `polym-help`.
+This installs the core skills: `polym-sa-wiki`, `polym-meeting-summary`, `polym-im-digest`, `polym-dashboard-watch`, `polym-local-wiki-init`, `polym-customer-brief`, and `polym-help`.
+
+`polym-meeting-recorder` is currently not part of `sa-mvp`; install it separately with `polym install polym-meeting-recorder`.
 
 ### Step 4: Authorize lark-cli
 
 The skills need lark-cli authenticated with your Lark account.
 
 ```bash
-# Initialize config (first time only)
+# Initialize config (first time only — sets your App ID/Secret)
 lark-cli config init
 
-# Log in as user (required for reading chats, docs, VC)
-lark-cli auth login --as user
+# Log in via Device Flow / OAuth (follow the browser prompt)
+lark-cli auth login
 ```
 
 Follow the browser prompt to authorize. After login, verify:
 
 ```bash
-lark-cli im +chat-search --keyword "test" --as user
+lark-cli im +chat-search --query "test" --as user
 ```
 
 If you see results (even empty), auth is working.
@@ -223,8 +238,8 @@ Once installed, invoke skills in Claude Code using natural language:
 # Scaffold a new skill
 polym new my-skill-name
 
-# This creates:
-# skills/my-skill-name/
+# This creates (the CLI adds the polym- prefix):
+# skills/polym-my-skill-name/
 # ├── SKILL.md        ← the prompt/instructions Claude reads
 # ├── manifest.yaml  ← governance: version, owners, deps
 # ├── CHANGELOG.md
@@ -233,10 +248,10 @@ polym new my-skill-name
 
 ### Fill the manifest first
 
-Edit `skills/my-skill-name/manifest.yaml`:
+Edit `skills/polym-my-skill-name/manifest.yaml`:
 
 ```yaml
-name: my-skill-name
+name: polym-my-skill-name   # must match the folder name
 version: 0.1.0
 stage: experimental   # start here; promote to beta when stable
 owners:
@@ -286,7 +301,7 @@ Always update `CHANGELOG.md` when bumping the version.
 ### Run local lint before submitting
 
 ```bash
-bash tools/lint.sh my-skill-name
+bash tools/lint.sh polym-my-skill-name
 ```
 
 This checks: required files exist, manifest fields valid, version is semver, name matches folder, no trigger collisions with other skills.
@@ -294,10 +309,11 @@ This checks: required files exist, manifest fields valid, version is semver, nam
 ### Submit a PR
 
 ```bash
-git add skills/my-skill-name/
-git commit -m "feat(my-skill-name): describe what it does"
-git push
-gh pr create --title "feat: add my-skill-name" --body "..."
+git switch -c feat/polym-my-skill-name
+git add skills/polym-my-skill-name/
+git commit -m "feat(polym-my-skill-name): describe what it does"
+git push -u origin feat/polym-my-skill-name
+gh pr create --title "feat: add polym-my-skill-name" --body "..."
 ```
 
 CI will:
@@ -310,7 +326,7 @@ If the skill should be part of the default install bundle, add it to `profiles/s
 
 ```yaml
 includes:
-  - my-skill-name: "^0.1"   # only beta or stable skills
+  - polym-my-skill-name: "^0.1"   # only beta or stable skills
 ```
 
 Skills must be at `stage: beta` or higher to be included in profiles.
@@ -320,9 +336,9 @@ Skills must be at `stage: beta` or higher to be included in profiles.
 ## Quick Reference
 
 ```bash
-# Install
-gh repo clone byteplus-sa/polym ~/.local/share/polym \
-  && ~/.local/share/polym/install.sh
+# Install (public repo — no credentials needed)
+git clone https://github.com/byteplus-sa/polym.git ~/.local/share/polym \
+  && ~/.local/share/polym/install.sh --profile sa-mvp
 
 # Manage
 polym list                        # see all available skills

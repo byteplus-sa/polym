@@ -1,12 +1,12 @@
 name: polym-help
-version: 0.2.2
+version: 0.2.3
 stage: stable
 owners:
   - Carey8175
 
 description_for_install: |
   Onboarding guide for Polym. Covers what the pack does,
-  step-by-step installation (lark-cli auth, Syncore, Chrome extension, local
+  step-by-step installation (lark-cli install + auth, Syncore, Chrome extension, local
   wiki setup), common daily use cases for each skill, and a guide for
   contributing new skills including versioning rules and CI workflow.
   Invoke when lost, new to the system, or needing a refresher.
